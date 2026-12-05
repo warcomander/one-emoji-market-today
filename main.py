@@ -7,7 +7,8 @@ newline): the headstone.
 Why this emoji, against the published judge brief (funniest, sharpest,
 legible at a glance, picked for TODAY only):
 
-- Today is Friday 5 December 2026, judged as "today" (markets closed for
+- The market data is Friday 5 December 2026 (the latest trading day),
+  judged as "today" on Saturday 6 December 2026 (markets closed for
   the weekend). Bitcoin flash-crashed from a $59,642 high on 3 Dec to
   $41,541 on 5 Dec — its lowest since February 2024, -15.5% in a day,
   -26.5% in a week — with $3.7B of leveraged positions liquidated in 24h
@@ -70,7 +71,7 @@ def main() -> int:
         print(f"entry must be exactly one emoji, got {len(decoded)} chars",
               file=sys.stderr)
         return 1
-    if decoded != "\U0001FAA6":
+    if decoded != EMOJI:
         print("entry is not the chosen headstone emoji", file=sys.stderr)
         return 1
     out_dir = (args.out_dir or os.environ.get("MAKEFUN_OUTPUT_DIR")
