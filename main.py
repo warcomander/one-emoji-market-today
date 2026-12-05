@@ -47,33 +47,48 @@ MIN_CHARS = 1
 MAX_CHARS = 280
 
 
+def validate_entry(text: str) -> str | None:
+    """Gate self-check, mirroring the sealed scorer.
+
+    Returns an error message, or None when the text is a valid entry:
+    UTF-8-encodable, 1-280 chars, exactly one line, not only whitespace,
+    exactly one printable character, and that character is the chosen
+    headstone emoji. The printable check closes a gap in the old inline
+    gate, which never rejected a control/non-printing character.
+    """
+    try:
+        encoded = text.encode("utf-8")
+    except UnicodeEncodeError:
+        return "entry is not valid UTF-8"
+    decoded = encoded.decode("utf-8")
+    if not (MIN_CHARS <= len(decoded) <= MAX_CHARS):
+        return (f"entry is {len(decoded)} chars, "
+                f"must be {MIN_CHARS}-{MAX_CHARS}")
+    if not decoded.strip():
+        return "entry is only whitespace"
+    if "\n" in decoded or "\r" in decoded:
+        return "entry contains a newline"
+    if len(decoded) != 1:
+        return f"entry must be exactly one emoji, got {len(decoded)} chars"
+    if not decoded.isprintable():
+        return "entry is not a printable character"
+    if decoded != EMOJI:
+        return "entry is not the chosen headstone emoji"
+    return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out-dir", default=None)
     args = parser.parse_args()
     text = EMOJI
-    # Gate self-check, mirroring the sealed scorer: UTF-8, 1-280 chars,
-    # exactly one line, not only whitespace — plus the bounty rule that
-    # the entry is exactly one emoji and nothing else.
+    # Gate self-check, mirroring the sealed scorer (see validate_entry).
+    error = validate_entry(text)
+    if error is not None:
+        print(error, file=sys.stderr)
+        return 1
+    decoded = text
     encoded = text.encode("utf-8")
-    decoded = encoded.decode("utf-8")
-    if not (MIN_CHARS <= len(decoded) <= MAX_CHARS):
-        print(f"entry is {len(decoded)} chars, must be {MIN_CHARS}-{MAX_CHARS}",
-              file=sys.stderr)
-        return 1
-    if not decoded.strip():
-        print("entry is only whitespace", file=sys.stderr)
-        return 1
-    if "\n" in decoded or "\r" in decoded:
-        print("entry contains a newline", file=sys.stderr)
-        return 1
-    if len(decoded) != 1:
-        print(f"entry must be exactly one emoji, got {len(decoded)} chars",
-              file=sys.stderr)
-        return 1
-    if decoded != EMOJI:
-        print("entry is not the chosen headstone emoji", file=sys.stderr)
-        return 1
     out_dir = (args.out_dir or os.environ.get("MAKEFUN_OUTPUT_DIR")
                or os.environ.get("OUTPUT_DIR") or "/output")
     os.makedirs(out_dir, exist_ok=True)
